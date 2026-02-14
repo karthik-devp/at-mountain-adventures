@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin – Booking Details | Wanderlust Travel</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .admin-wrap { padding: 5rem 0 3rem; min-height: 100vh; }
+    .admin-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+    .admin-header h1 { font-family: var(--font-display); font-size: 1.75rem; }
+    .admin-header a { color: var(--color-accent); font-weight: 500; }
+    .admin-table-wrap { overflow-x: auto; margin-bottom: 2.5rem; }
+    .admin-table { width: 100%; border-collapse: collapse; background: var(--color-surface-2); border-radius: var(--radius); border: 1px solid var(--color-border); }
+    .admin-table th, .admin-table td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--color-border); }
+    .admin-table th { background: var(--color-surface); color: var(--color-text-muted); font-weight: 600; font-size: 0.85rem; }
+    .admin-table tr:last-child td { border-bottom: none; }
+    .admin-table td { font-size: 0.9rem; }
+    .admin-table .type-badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; }
+    .admin-table .type-tour { background: rgba(14, 165, 233, 0.2); color: #38bdf8; }
+    .admin-table .type-room { background: rgba(168, 85, 247, 0.2); color: #a78bfa; }
+    .admin-table .type-adventure { background: rgba(245, 158, 11, 0.2); color: var(--color-accent); }
+    .admin-table .type-trekking { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .admin-section-title { font-size: 1.25rem; margin-bottom: 1rem; }
+    .admin-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .admin-actions .btn { font-size: 0.9rem; padding: 0.6rem 1rem; }
+    .admin-empty { color: var(--color-text-muted); padding: 2rem; text-align: center; }
+    .admin-date { color: var(--color-text-muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="admin-wrap">
+    <div class="container">
+      <header class="admin-header">
+        <h1>Booking & contact details</h1>
+        <a href="index.html">← Back to site</a>
+      </header>
+
+      <section class="admin-bookings">
+        <h2 class="admin-section-title">Bookings</h2>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-outline" id="exportBookings">Export bookings (CSV)</button>
+          <button type="button" class="btn btn-outline" id="clearBookings">Clear all bookings</button>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="bookingsTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Item</th>
+                <th>Price</th>
+                <th>Customer</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Guests/Rooms</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsBody"></tbody>
+          </table>
+        </div>
+        <p class="admin-empty" id="bookingsEmpty">No bookings yet.</p>
+      </section>
+
+      <section class="admin-contacts">
+        <h2 class="admin-section-title">Contact messages</h2>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-outline" id="exportContacts">Export contacts (CSV)</button>
+          <button type="button" class="btn btn-outline" id="clearContacts">Clear all</button>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="contactsTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="contactsBody"></tbody>
+          </table>
+        </div>
+        <p class="admin-empty" id="contactsEmpty">No contact messages yet.</p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var BOOKINGS_KEY = 'travelAgencyBookings';
+      var CONTACTS_KEY = 'travelAgencyContacts';
+
+      function getBookings() {
+        try {
+          var s = localStorage.getItem(BOOKINGS_KEY);
+          return s ? JSON.parse(s) : [];
+        } catch (e) { return []; }
+      }
+
+      function getContacts() {
+        try {
+          var s = localStorage.getItem(CONTACTS_KEY);
+          return s ? JSON.parse(s) : [];
+        } catch (e) { return []; }
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '–';
+        var d = new Date(iso);
+        return d.toLocaleString();
+      }
+
+      function renderBookings() {
+        var list = getBookings();
+        var tbody = document.getElementById('bookingsBody');
+        var empty = document.getElementById('bookingsEmpty');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        empty.style.display = list.length ? 'none' : 'block';
+        list.forEach(function (b) {
+          var tr = document.createElement('tr');
+          var typeClass = 'type-' + (b.type || 'tour');
+          tr.innerHTML =
+            '<td class="admin-date">' + formatDate(b.submittedAt) + '</td>' +
+            '<td><span class="type-badge ' + typeClass + '">' + (b.type || '–') + '</span></td>' +
+            '<td>' + (b.itemName || '–') + '</td>' +
+            '<td>' + (b.itemPrice || '–') + '</td>' +
+            '<td>' + (b.customerName || '–') + '</td>' +
+            '<td>' + (b.customerEmail || '–') + '</td>' +
+            '<td>' + (b.customerPhone || '–') + '</td>' +
+            '<td>' + (b.checkIn || '–') + '</td>' +
+            '<td>' + (b.checkOut || '–') + '</td>' +
+            '<td>' + (b.guests || '–') + '</td>' +
+            '<td>' + (b.notes || '–') + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderContacts() {
+        var list = getContacts();
+        var tbody = document.getElementById('contactsBody');
+        var empty = document.getElementById('contactsEmpty');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        empty.style.display = list.length ? 'none' : 'block';
+        list.forEach(function (c) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="admin-date">' + formatDate(c.submittedAt) + '</td>' +
+            '<td>' + (c.name || '–') + '</td>' +
+            '<td>' + (c.email || '–') + '</td>' +
+            '<td>' + (c.phone || '–') + '</td>' +
+            '<td>' + (c.message || '–') + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function csvEscape(str) {
+        if (str == null) return '';
+        str = String(str);
+        if (/[",\n\r]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+        return str;
+      }
+
+      function exportBookingsCSV() {
+        var list = getBookings();
+        if (!list.length) { alert('No bookings to export.'); return; }
+        var headers = ['Date', 'Type', 'Item', 'Price', 'Customer', 'Email', 'Phone', 'Check-in', 'Check-out', 'Guests/Rooms', 'Notes'];
+        var rows = list.map(function (b) {
+          return [formatDate(b.submittedAt), b.type, b.itemName, b.itemPrice, b.customerName, b.customerEmail, b.customerPhone, b.checkIn, b.checkOut, b.guests, b.notes].map(csvEscape).join(',');
+        });
+        var csv = [headers.map(csvEscape).join(',')].concat(rows).join('\r\n');
+        downloadCSV(csv, 'wanderlust-bookings.csv');
+      }
+
+      function exportContactsCSV() {
+        var list = getContacts();
+        if (!list.length) { alert('No contact messages to export.'); return; }
+        var headers = ['Date', 'Name', 'Email', 'Phone', 'Message'];
+        var rows = list.map(function (c) {
+          return [formatDate(c.submittedAt), c.name, c.email, c.phone, c.message].map(csvEscape).join(',');
+        });
+        var csv = [headers.map(csvEscape).join(',')].concat(rows).join('\r\n');
+        downloadCSV(csv, 'wanderlust-contacts.csv');
+      }
+
+      function downloadCSV(csv, filename) {
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      document.getElementById('exportBookings').addEventListener('click', exportBookingsCSV);
+      document.getElementById('exportContacts').addEventListener('click', exportContactsCSV);
+
+      document.getElementById('clearBookings').addEventListener('click', function () {
+        if (confirm('Clear all bookings? This cannot be undone.')) {
+          localStorage.setItem(BOOKINGS_KEY, '[]');
+          renderBookings();
+        }
+      });
+      document.getElementById('clearContacts').addEventListener('click', function () {
+        if (confirm('Clear all contact messages? This cannot be undone.')) {
+          localStorage.setItem(CONTACTS_KEY, '[]');
+          renderContacts();
+        }
+      });
+
+      renderBookings();
+      renderContacts();
+    })();
+  </script>
+</body>
+</html>
